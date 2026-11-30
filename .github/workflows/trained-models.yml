@@ -1,0 +1,28 @@
+name: Trained model export and parity
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/trained-ios-models]
+    paths: ['rescue-swarm-ios/tools/trained/**', '.github/workflows/trained-models.yml']
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: rescue-swarm-ios
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m venv .venv-trained
+          .venv-trained/bin/pip install torch==2.7.0 torchvision==0.22.0 coremltools==9.0 numpy==1.26.4 Pillow==11.2.1
+      - run: .venv-trained/bin/python tools/trained/export_decision.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trained-export
+          path: rescue-swarm-ios/TestResults/trained-export
