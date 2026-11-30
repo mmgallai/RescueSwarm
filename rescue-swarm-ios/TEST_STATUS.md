@@ -1,4 +1,12 @@
-# Latest verification — 2026-10-05
+# Current verification — 2026-11-29
+
+See [the repository verification record](../VERIFICATION.md) for the physical
+iPhone session, Android emulator results, new TAK publisher and remaining tests.
+The records below are historical and do not override that status. Live iTAK
+marker delivery, physical multi-worker speedup and energy savings remain unverified.
+Fresh macOS/iOS build and test results are recorded in GitHub Actions per commit.
+
+# Historical verification — 2026-10-05
 
 GitHub macOS CI passed all **29 Swift tests**, five artifact checks and the
 unsigned **iOS Simulator build**. Evidence: https://github.com/mmgallai/RescueSwarm/actions/runs/37262970189

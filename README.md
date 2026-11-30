@@ -8,7 +8,21 @@ Swift coordinator, Core ML person detector and geolocation package. See
 [the integration guide](rescue-swarm-ios/INTEGRATION.md) for image telemetry import,
 saved sightings, assumptions and physical-device verification.
 
-## Setup
+## Android worker
+
+The [Android worker](android-worker/README.md) runs YOLO26n on Android 9 or newer
+and uses the same coordinator protocol. Its approved ONNX model is included.
+The iPhone continues to use the existing Core ML model; cross-runtime accuracy
+and performance equivalence are not assumed.
+
+## Verification and limitations
+
+See [the current verification record](VERIFICATION.md) for recorded phone tests,
+emulator checks and remaining work. Live TAK publishing is implemented but
+actual iTAK marker receipt remains unverified. There is no physical two-phone
+speedup or battery-savings claim yet.
+
+## Python setup
 
 Requires Python 3.10+.
 

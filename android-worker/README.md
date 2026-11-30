@@ -102,11 +102,11 @@ untracked `local.properties` or `ANDROID_HOME`. Then:
 .\gradlew.bat testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
 ```
 
-Gradle is pinned to 8.10.2, AGP 8.7.3, ONNX Runtime Android 1.20.0. The model is
-ignored by Git; a new checkout needs the approved asset before building.
+Gradle is pinned to 8.10.2, AGP 8.7.3, ONNX Runtime Android 1.20.0. The approved
+model is committed with this app so a fresh checkout can build without GB10 access.
 Its required SHA256 is
 `4b7f35fc39dc5d59c51dd6b6e8028c04514a09dd8156985a8ef39084ad186db1`.
-Retrieve it from GB10
+If restoring a damaged local copy, the backup is on GB10 at
 `/home/mgallai/rescueswarm-vision/runs/android-export-20261127/yolo26n.onnx`
 into `app/src/main/assets/yolo26n.onnx` using your own authorized SSH access.
 `tools/export_model.py` documents the reproducible export; always use a new output

@@ -236,6 +236,7 @@
 				<string>58F4A975DDF3933F5AAAFAE0</string>
 				<string>4FB7DA79AA3FDEDEEC8AA501</string>
 				<string>7944F3A8292CAB9774F6F8B2</string>
+				<string>A71A73110000000000000002</string>
 			</array>
 			<key>isa</key>
 			<string>PBXSourcesBuildPhase</string>
@@ -286,6 +287,7 @@
 				<string>C423F960D6AD3640D778D056</string>
 				<string>9CEEC13202AFBF12EE3ABB99</string>
 				<string>A8792157CB4F27FB949C035F</string>
+				<string>A71A73110000000000000001</string>
 			</array>
 			<key>isa</key>
 			<string>PBXGroup</string>
@@ -386,6 +388,24 @@
 			<string>App/SessionDiscovery.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
+		</dict>
+		<key>A71A73110000000000000001</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>App/TAKPublisher.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>A71A73110000000000000002</key>
+		<dict>
+			<key>fileRef</key>
+			<string>A71A73110000000000000001</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
 		</dict>
 	</dict>
 	<key>rootObject</key>

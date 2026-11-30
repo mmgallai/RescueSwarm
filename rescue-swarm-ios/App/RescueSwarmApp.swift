@@ -36,7 +36,7 @@ struct ContentView: View {
             Form {
                 Section {
                     Label("Batch test • on-device detection", systemImage: "testtube.2")
-                    Text("Distribute images over local Wi-Fi. Workers find people with YOLO26n on the phone. This build does not send TAK alerts.")
+                    Text("Distribute images over local Wi-Fi. Workers find people with YOLO26n on the phone.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section("Your role") {
@@ -96,6 +96,7 @@ struct ContentView: View {
                     if model.running { Button("Stop", role: .destructive) { model.stop() } }
                     else { Button(model.importing ? "Importing…" : "Start") { model.start() }.disabled(model.importing) }
                 }
+                if model.role == "coordinator" { TAKSettings(publisher: model.takPublisher) }
                 Section("Candidate sightings") {
                     ForEach(model.sightings) { sighting in
                         VStack(alignment: .leading) {
@@ -128,7 +129,10 @@ struct ContentView: View {
                 }
             }
             .navigationTitle("RescueSwarm")
-            .onChange(of: model.role) { _ in discovery.stop() }
+            .onChange(of: model.role) { role in
+                discovery.stop()
+                if role != "coordinator" { model.takPublisher.disable() }
+            }
             .onChange(of: model.running) { running in if running { discovery.stop() } }
             .onChange(of: scenePhase) { phase in if phase != .active { discovery.stop() } }
             .onDisappear { discovery.stop() }

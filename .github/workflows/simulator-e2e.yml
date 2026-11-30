@@ -1,7 +1,7 @@
 name: Simulator end-to-end
 on:
   push:
-    branches: [codex/swift-integration]
+    branches: [main, codex/swift-integration, codex/android-worker]
   workflow_dispatch:
     inputs:
       separate_simulators:

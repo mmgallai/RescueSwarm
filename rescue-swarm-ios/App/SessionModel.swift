@@ -17,6 +17,7 @@ final class SessionModel: ObservableObject {
     @Published var importing = false
     @Published var telemetryStatus = "Choose images, then import their telemetry JSON"
     @Published var sightings: [Sighting] = []
+    let takPublisher = TAKPublisher()
     private var imageTelemetry: [String: ImageTelemetry] = [:]
     @Published var expectedWorkers = 2
     @Published var policy: TaskLedger.Policy = .nextAvailable
@@ -247,7 +248,9 @@ final class SessionModel: ObservableObject {
                     ledger = updatedLedger
                     assignedAt.removeValue(forKey: peer.id)
                     completed = ledger.completed.count
+                    let priorSightings = sightings.count
                     sightings = report?.sightings ?? []
+                    takPublisher.publish(sightings.dropFirst(priorSightings))
                     log("Accepted task \(m.task_id ?? -1), attempt \(m.attempt_id ?? -1), detector: \(m.detector ?? "unknown")")
                     dispatch()
                 } else { log("Ignored duplicate or old result") }
