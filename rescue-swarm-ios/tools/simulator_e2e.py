@@ -19,13 +19,19 @@ PHOTO_SHA = "c02019c4979c191eb739ddd944445ef408dad5679acab6fd520ef9d434bfbc63"
 PROGRESS = None
 
 
-def command(*args):
+def command(*args, timeout=180):
     print("Running:", " ".join(args), flush=True)
     if PROGRESS:
         with PROGRESS.open("a") as log:
             log.write(time.strftime("%H:%M:%S ") + " ".join(args) + "\n")
     try:
-        return subprocess.check_output(args, text=True, stderr=subprocess.STDOUT, timeout=180).strip()
+        return subprocess.check_output(args, text=True, stderr=subprocess.STDOUT, timeout=timeout).strip()
+    except subprocess.TimeoutExpired as error:
+        if PROGRESS:
+            output = error.output or b''
+            if isinstance(output, bytes): output = output.decode(errors='replace')
+            with PROGRESS.open('a') as log: log.write('\nTIMEOUT: ' + output + '\n')
+        raise
     except subprocess.CalledProcessError as error:
         print(error.output, flush=True)
         raise
@@ -118,7 +124,9 @@ def main():
             device = sim("create", f"RescueSwarm-E2E-{i}", device_type, runtime)
             devices.append(device)
             sim("boot", device)
-            sim("bootstatus", device, "-b")
+            # Cold hosted runners can spend several minutes preparing iOS before
+            # our app is installed. Keep app/task deadlines separate from boot.
+            command("xcrun", "simctl", "bootstatus", device, "-b", timeout=600)
             sim("install", device, str(args.app.resolve()))
             containers.append(Path(sim("get_app_container", device, bundle, "data")))
         for case, policy, recovery, mode in [("next-available", "nextAvailable", False, "original"),
