@@ -164,7 +164,9 @@ def main():
                 wait_for(lambda: read_json(state).get("status") == "E2E holding assigned task")
                 sim("terminate", devices[1], bundle)
             state = docs / "e2e-state.json"
-            final = wait_for(lambda: (s if (s := read_json(state)) and not s["running"] else None))
+            # Match the app driver's ten-minute limit. A surviving worker must
+            # finish six sequential filtered images, even on a loaded CI host.
+            final = wait_for(lambda: (s if (s := read_json(state)) and not s["running"] else None), seconds=600)
             if recovery and args.embedded_workers:
                 assert final["injected_disconnect"] is True
             assert not final["report_error"], final

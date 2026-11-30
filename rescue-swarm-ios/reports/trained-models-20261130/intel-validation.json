@@ -1,0 +1,257 @@
+{
+  "images": 32,
+  "annotations": 53,
+  "metrics": {
+    "trained": {
+      "tp": 29,
+      "fp": 25,
+      "fn": 24,
+      "recall": 0.5471698113207547,
+      "precision": 0.5370370370370371
+    },
+    "filtered": {
+      "tp": 29,
+      "fp": 25,
+      "fn": 24,
+      "recall": 0.5471698113207547,
+      "precision": 0.5370370370370371
+    }
+  },
+  "skipped_patches": 61,
+  "total_patches": 512,
+  "lost_baseline_people": 0,
+  "gained_people": 0,
+  "max_score_error": 0.0014057159423828125,
+  "gate_disagreements": [],
+  "images_audit": [
+    {
+      "id": "train_BRA_1002",
+      "max_score_error": 0.0002875328063964844,
+      "skipped": 1,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_BRA_1003",
+      "max_score_error": 0.0007943212985992432,
+      "skipped": 1,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_BRA_1011",
+      "max_score_error": 0.00010609626770019531,
+      "skipped": 0,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_BRA_1014",
+      "max_score_error": 0.0003949850797653198,
+      "skipped": 2,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_BRA_1023",
+      "max_score_error": 0.0002818107604980469,
+      "skipped": 1,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_BRA_1041",
+      "max_score_error": 9.250640869140625e-05,
+      "skipped": 5,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_BRA_1048",
+      "max_score_error": 0.00045013427734375,
+      "skipped": 7,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_BRA_1063",
+      "max_score_error": 0.0004048943519592285,
+      "skipped": 2,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_BRA_1068",
+      "max_score_error": 0.0003825724124908447,
+      "skipped": 2,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_BRK_2007",
+      "max_score_error": 0.00031447410583496094,
+      "skipped": 3,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_BRK_2027",
+      "max_score_error": 0.0010198354721069336,
+      "skipped": 0,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_BRK_2029",
+      "max_score_error": 0.00010919570922851562,
+      "skipped": 1,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_BRK_2043",
+      "max_score_error": 0.0009654760360717773,
+      "skipped": 0,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_BRK_2056",
+      "max_score_error": 0.0014057159423828125,
+      "skipped": 0,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_BRK_2092",
+      "max_score_error": 0.0003927946090698242,
+      "skipped": 0,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_BRK_2102",
+      "max_score_error": 0.000950932502746582,
+      "skipped": 0,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_BRK_2128",
+      "max_score_error": 0.0007243156433105469,
+      "skipped": 0,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_MED_3008",
+      "max_score_error": 5.626678466796875e-05,
+      "skipped": 9,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_MED_3022",
+      "max_score_error": 0.0004848092794418335,
+      "skipped": 0,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_MED_3024",
+      "max_score_error": 0.0006480216979980469,
+      "skipped": 3,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_MED_3028",
+      "max_score_error": 0.0002536773681640625,
+      "skipped": 6,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_MED_3057",
+      "max_score_error": 0.00025272369384765625,
+      "skipped": 5,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_MED_3070",
+      "max_score_error": 0.0002231597900390625,
+      "skipped": 6,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_MED_4002",
+      "max_score_error": 0.00037360191345214844,
+      "skipped": 0,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_MED_4003",
+      "max_score_error": 0.0003972053527832031,
+      "skipped": 0,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_MED_4004",
+      "max_score_error": 0.0002657771110534668,
+      "skipped": 0,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_MED_4006",
+      "max_score_error": 0.00047135353088378906,
+      "skipped": 0,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_MED_4007",
+      "max_score_error": 0.00014126300811767578,
+      "skipped": 0,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_MED_4043",
+      "max_score_error": 0.00044029951095581055,
+      "skipped": 1,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_MED_4056",
+      "max_score_error": 0.0002701878547668457,
+      "skipped": 5,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_SB_0016",
+      "max_score_error": 0.000651240348815918,
+      "skipped": 0,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    },
+    {
+      "id": "train_SB_0026",
+      "max_score_error": 0.0002408921718597412,
+      "skipped": 1,
+      "lost_annotation_indices": [],
+      "gained_annotation_indices": []
+    }
+  ],
+  "limitations": [
+    "Reused 32-image corrected validation subset, not independent generalization.",
+    "Native Swift decode/resize; historical GB10 inference is not bit-identical.",
+    "Sequential Core ML crops on macOS; no iPhone time, energy or speedup claim."
+  ]
+}

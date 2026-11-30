@@ -1,5 +1,14 @@
 # Trained-model device testing
 
+For this handoff, use branch **`codex/trained-ios-models`**, [PR #6](https://github.com/mmgallai/RescueSwarm/pull/6).
+In an existing checkout with your own changes saved:
+
+```bash
+git fetch origin
+git switch codex/trained-ios-models
+git pull --ff-only
+```
+
 This build includes three worker modes. Select the mode before connecting:
 
 | Mode | Pipeline |
@@ -94,6 +103,29 @@ Core ML/image decoding differences can move predictions near thresholds. Source
 model hashes and export checks are in `tools/trained/model-manifest.json`.
 
 ## Automated evidence
+
+The frozen 32-image corrected validation sample contains 53 annotated people.
+Both pipelines used the same frozen YOLO settings, with no fitting or calibration:
+
+| Mac runner | Trained YOLO TP / FP / FN | Filtered TP / FP / FN | Crops skipped | Additional people lost by filtering |
+| --- | --- | --- | --- | --- |
+| Apple Silicon | 30 / 26 / 23 | 30 / 26 / 23 | 62 / 512 (12.1%) | 0 |
+| Intel | 29 / 25 / 24 | 29 / 25 / 24 | 61 / 512 (11.9%) | 0 |
+
+The comparison checks matched annotation identities, not only equal counts.
+Shared-RGB Swift versus PyTorch decision scores produced zero keep/skip disagreements
+on both platforms; maximum score differences were 0.00207 (ARM) and 0.00141 (Intel).
+The small cross-platform difference means exact historical recall is not guaranteed
+on iPhone. These are reused validation images, not fresh test results.
+
+- [ARM model export/preprocessing/32-image checks passed](https://github.com/mmgallai/RescueSwarm/actions/runs/46465574752).
+- [Intel Release suite and 32-image checks passed](https://github.com/mmgallai/RescueSwarm/actions/runs/46468224905): 62 unit tests passed, 3 fixture-dependent skips, then the provisioned validation test passed separately.
+- [Simulator end-to-end passed](https://github.com/mmgallai/RescueSwarm/actions/runs/46467618665): six scenarios, six accepted tasks each; trained and filtered workers, two workers and disconnect recovery. One simulator hosts separate sessions; this is not three physical devices.
+- Independent counts, bounds, model hashes, patch choices and accepted-task identities
+  were audited locally. Summaries are in `reports/trained-models-20261130/`.
+
+These checks validate integration and output behavior. They do not establish an
+iPhone speed or energy benefit. The original detector is still selectable.
 
 `Trained model export and parity` checks PyTorch/Core ML scores, Swift bicubic
 preprocessing, real trained inference and the frozen 32-image validation comparison.
