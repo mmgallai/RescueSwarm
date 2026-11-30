@@ -1,0 +1,26 @@
+name: TAK chat checks
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'rescue-swarm-ios/App/TAKPublisher.swift'
+      - 'rescue-swarm-ios/Sources/RescueSwarmCore/TAKEvent.swift'
+      - 'rescue-swarm-ios/Tests/RescueSwarmCoreTests/TAKEventTests.swift'
+      - '.github/workflows/tak-alerts.yml'
+permissions:
+  contents: read
+jobs:
+  chat:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    defaults:
+      run:
+        working-directory: rescue-swarm-ios
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 tools/test_project.py -v
+      - run: swift test -c release --filter TAKEventTests
+      - name: Compile publisher and iOS settings
+        run: xcodebuild -quiet -project RescueSwarm.xcodeproj -scheme RescueSwarm -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
