@@ -19,13 +19,19 @@ PHOTO_SHA = "c02019c4979c191eb739ddd944445ef408dad5679acab6fd520ef9d434bfbc63"
 PROGRESS = None
 
 
-def command(*args):
+def command(*args, timeout=180):
     print("Running:", " ".join(args), flush=True)
     if PROGRESS:
         with PROGRESS.open("a") as log:
             log.write(time.strftime("%H:%M:%S ") + " ".join(args) + "\n")
     try:
-        return subprocess.check_output(args, text=True, stderr=subprocess.STDOUT, timeout=180).strip()
+        return subprocess.check_output(args, text=True, stderr=subprocess.STDOUT, timeout=timeout).strip()
+    except subprocess.TimeoutExpired as error:
+        if PROGRESS:
+            output = error.output or b''
+            if isinstance(output, bytes): output = output.decode(errors='replace')
+            with PROGRESS.open('a') as log: log.write('\nTIMEOUT: ' + output + '\n')
+        raise
     except subprocess.CalledProcessError as error:
         print(error.output, flush=True)
         raise
@@ -49,7 +55,7 @@ def read_json(path):
     return json.loads(path.read_text()) if path.exists() else {}
 
 
-def validate(report, recovery):
+def validate(report, recovery, mode='original'):
     assert report["state"] == "finished", report
     assert report["failed_task_ids"] == [], report
     results = report["results"]
@@ -63,9 +69,15 @@ def validate(report, recovery):
     for row in results:
         result = row["result"]
         assert result["status"] == "success" and result["synthetic"] is False
-        assert result["detector"] == "yolo26n"
+        assert result["detector"] == ("yolo26n" if mode == 'original' else 'yolo26n-d85')
         assert result["image_size"] == {"width": 810, "height": 1080}
-        assert result["detections"], "Real detector must find at least one person"
+        if mode == 'original':
+            assert result["detections"], "Original detector must find at least one person"
+        else:
+            assert result['detector_config']['pipeline'] == mode
+            assert result['pipeline_metrics']['total_patches'] == 16
+            assert not result['pipeline_metrics'].get('decision_fallback')
+            if mode == 'trained': assert len(result['pipeline_metrics']['kept_patches']) == 16
         detections += len(result["detections"])
     sightings = report["sightings"]
     assert len(sightings) == detections
@@ -112,12 +124,17 @@ def main():
             device = sim("create", f"RescueSwarm-E2E-{i}", device_type, runtime)
             devices.append(device)
             sim("boot", device)
-            sim("bootstatus", device, "-b")
+            # Cold hosted runners can spend several minutes preparing iOS before
+            # our app is installed. Keep app/task deadlines separate from boot.
+            command("xcrun", "simctl", "bootstatus", device, "-b", timeout=600)
             sim("install", device, str(args.app.resolve()))
             containers.append(Path(sim("get_app_container", device, bundle, "data")))
-        for case, policy, recovery in [("next-available", "nextAvailable", False),
-                                       ("round-robin", "roundRobin", False),
-                                       ("disconnect-recovery", "nextAvailable", True)]:
+        for case, policy, recovery, mode in [("next-available", "nextAvailable", False, "original"),
+                                       ("round-robin", "roundRobin", False, "original"),
+                                       ("disconnect-recovery", "nextAvailable", True, "original"),
+                                       ("trained-yolo", "nextAvailable", False, "trained"),
+                                       ("trained-filtered", "nextAvailable", False, "filtered"),
+                                       ("filtered-recovery", "nextAvailable", True, "filtered")]:
             case_dir = args.output / case
             case_dir.mkdir(exist_ok=True)
             for i, container in enumerate(containers):
@@ -128,7 +145,7 @@ def main():
                 (documents / "e2e-config.json").write_text(json.dumps({"role": "coordinator" if i == 0 else "worker",
                     "port": "18765", "policy": policy,
                     "holdTask": recovery and (i == 1 or args.embedded_workers),
-                    "embeddedWorkers": args.embedded_workers}))
+                    "embeddedWorkers": args.embedded_workers, "inferenceMode": mode}))
             docs = containers[0] / "Documents"
             images = docs / "images"
             images.mkdir(exist_ok=True)
@@ -147,7 +164,9 @@ def main():
                 wait_for(lambda: read_json(state).get("status") == "E2E holding assigned task")
                 sim("terminate", devices[1], bundle)
             state = docs / "e2e-state.json"
-            final = wait_for(lambda: (s if (s := read_json(state)) and not s["running"] else None))
+            # Match the app driver's ten-minute limit. A surviving worker must
+            # finish six sequential filtered images, even on a loaded CI host.
+            final = wait_for(lambda: (s if (s := read_json(state)) and not s["running"] else None), seconds=600)
             if recovery and args.embedded_workers:
                 assert final["injected_disconnect"] is True
             assert not final["report_error"], final
@@ -155,7 +174,7 @@ def main():
             assert len(reports) == 1, reports
             report_path = reports.pop()
             shutil.copy2(report_path, case_dir / "session-report.json")
-            summaries[case] = validate(read_json(report_path), recovery)
+            summaries[case] = validate(read_json(report_path), recovery, mode)
             print(case, json.dumps(summaries[case]), flush=True)
             for device in devices:
                 subprocess.run(["xcrun", "simctl", "terminate", device, bundle], capture_output=True, timeout=30)

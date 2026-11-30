@@ -1,0 +1,50 @@
+{
+  "status": "PASS",
+  "cases": {
+    "next-available": {
+      "completed": 6,
+      "sightings": 24,
+      "retries": 0,
+      "workers_with_results": 2,
+      "elapsed_s": 10.733442343999968
+    },
+    "round-robin": {
+      "completed": 6,
+      "sightings": 24,
+      "retries": 0,
+      "workers_with_results": 2,
+      "elapsed_s": 10.698154631000023
+    },
+    "disconnect-recovery": {
+      "completed": 6,
+      "sightings": 24,
+      "retries": 1,
+      "workers_with_results": 1,
+      "elapsed_s": 13.838099209999996
+    },
+    "trained-yolo": {
+      "completed": 6,
+      "sightings": 24,
+      "retries": 0,
+      "workers_with_results": 2,
+      "elapsed_s": 29.09110062999997
+    },
+    "trained-filtered": {
+      "completed": 6,
+      "sightings": 24,
+      "retries": 0,
+      "workers_with_results": 2,
+      "elapsed_s": 90.69939115099999
+    },
+    "filtered-recovery": {
+      "completed": 6,
+      "sightings": 24,
+      "retries": 1,
+      "workers_with_results": 1,
+      "elapsed_s": 133.75933789599992
+    }
+  },
+  "simulator_count": 1,
+  "embedded_workers": true,
+  "limitation": "Simulator CPU/network behavior, synthetic camera telemetry. Not device performance or field accuracy."
+}

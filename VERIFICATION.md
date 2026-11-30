@@ -47,7 +47,9 @@ were reported, but live receipt and iTAK marker rendering were not established.
 
 Evi's Python `detector_config` field was retained while resolving the shared
 message schema. Aidan's corrected geolocation implementation was preserved.
-Existing iPhone detector weights and inference settings were not changed.
+The original iPhone detector remains available unchanged. The trained-model build
+also bundles D85 YOLO and D90 decision filtering as selectable experimental modes. Historical
+physical results above used only the original model, not these new modes.
 
 ## Remaining acceptance work
 

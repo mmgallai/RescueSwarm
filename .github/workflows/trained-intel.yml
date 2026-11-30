@@ -1,0 +1,42 @@
+name: Trained pipeline Intel fallback
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/trained-ios-models]
+    paths: ['.github/workflows/trained-intel.yml']
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: rescue-swarm-ios
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+      TRAINED_FIXTURES: ${{ github.workspace }}/rescue-swarm-ios/TestResults/trained-fixtures
+      TRAINED_VALIDATION: ${{ github.workspace }}/rescue-swarm-ios/TestResults/trained-validation
+      PARITY_DOWNLOAD_WORKERS: '4'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install Intel-compatible reference runtime
+        run: |
+          python -m venv .venv-trained
+          .venv-trained/bin/pip install torch==2.2.2 torchvision==0.17.2 numpy==1.26.4 coremltools==9.0 Pillow==11.2.1
+      - run: python tools/test_project.py
+      - run: .venv-trained/bin/python tools/trained/make_fixtures.py
+      - run: env -u TRAINED_VALIDATION swift test -c release
+      - run: .venv-trained/bin/python tools/trained/validate.py prepare
+      - run: swift test -c release --filter TrainedValidationTests
+      - run: .venv-trained/bin/python tools/trained/validate.py audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trained-intel-reports
+          path: |
+            rescue-swarm-ios/TestResults/trained-fixtures/*.json
+            rescue-swarm-ios/TestResults/trained-validation/*.json
