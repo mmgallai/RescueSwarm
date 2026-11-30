@@ -225,3 +225,5 @@ runs/
 # Standalone Swift geolocation package
 swift/.build/
 swift/.swiftpm/
+.venv-export/
+models/
