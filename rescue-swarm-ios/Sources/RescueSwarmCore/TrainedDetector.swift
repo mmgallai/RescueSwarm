@@ -162,6 +162,7 @@ public final class InferencePipeline: @unchecked Sendable {
         if mode == .filtered { config.decision_checkpoint_sha256 = Self.decisionSHA; config.decision_cutoff = Self.cutoff }
         result.detector_config = config
         do {
+            try Task.checkCancellation()
             let image = try Self.upright(data)
             let width = image.width, height = image.height
             // Tiny fixture images have no valid 4x4 split. Keep the entire image.
@@ -177,6 +178,7 @@ public final class InferencePipeline: @unchecked Sendable {
                     let rgb = try Self.rgb(image)
                     var scores: [Double] = []
                     for rect in grid {
+                        try Task.checkCancellation()
                         let tensor = try DecisionPreparation.tensor(rgb: rgb, width: width, height: height, rect: rect)
                         let input = try MLDictionaryFeatureProvider(dictionary: ["pixels": MLFeatureValue(multiArray: tensor)])
                         let output = try decision.prediction(from: input)
@@ -191,9 +193,11 @@ public final class InferencePipeline: @unchecked Sendable {
                 metrics.decision_ms = elapsed(began)
             }
             metrics.kept_patches = order
+            try Task.checkCancellation()
             let yoloStart = DispatchTime.now().uptimeNanoseconds
             var byPatch: [Int: [Detection]] = [:]
             for i in order {
+                try Task.checkCancellation()
                 byPatch[i] = try autoreleasepool {
                     let rect = crops[i]
                     guard let crop = image.cropping(to: rect.cgRect) else { throw DetectorError.undecodableImage }

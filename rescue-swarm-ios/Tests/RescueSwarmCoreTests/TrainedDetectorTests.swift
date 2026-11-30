@@ -86,5 +86,14 @@ final class TrainedDetectorTests: XCTestCase {
         XCTAssertEqual(result.pipeline_metrics?.kept_patches.count, 16)
         XCTAssertNotNil(result.pipeline_metrics?.decision_fallback)
         XCTAssertEqual(fallback.process(Data(),task:0,attempt:1,imageID:"bad").status,"failure")
+        let cancelled = Task.detached {
+            while !Task.isCancelled { await Task.yield() }
+            return fallback.process(jpeg(width:64,height:48),task:0,attempt:1,imageID:"cancelled.jpg")
+        }
+        cancelled.cancel()
+        let stopped = await cancelled.value
+        XCTAssertEqual(stopped.status, "failure")
+        XCTAssertTrue(stopped.error?.contains("CancellationError") == true)
+        XCTAssertNil(stopped.pipeline_metrics) // Stop before decoding or evaluating a crop.
     }
 }

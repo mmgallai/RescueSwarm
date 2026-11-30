@@ -275,9 +275,14 @@ final class SessionModel: ObservableObject {
             let payload = frame.payload
             work = Task { [weak self, weak peer] in
                 // Off the main actor, so heartbeats keep going while the model runs.
-                let result = await Task.detached(priority: .userInitiated) {
+                let inference = Task.detached(priority: .userInitiated) {
                     detector.process(payload, task: task, attempt: attempt, imageID: imageID)
-                }.value
+                }
+                let result = await withTaskCancellationHandler {
+                    await inference.value
+                } onCancel: {
+                    inference.cancel()
+                }
                 guard let self, let peer, self.generation == session else { return }
                 peer.send(Frame(result)); self.completed += 1
                 let people = result.detections?.count ?? 0
