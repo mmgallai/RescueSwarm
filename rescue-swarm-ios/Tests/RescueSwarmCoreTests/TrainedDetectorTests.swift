@@ -25,6 +25,14 @@ final class TrainedDetectorTests: XCTestCase {
         XCTAssertEqual(PatchGeometry.nms([a,duplicate,b]), [a,b])
     }
 
+    func testUprightDecodeAndInvalidCrop() throws {
+        let image = try InferencePipeline.upright(jpeg(width: 200, height: 100, orientation: 6))
+        XCTAssertEqual(image.width, 100); XCTAssertEqual(image.height, 200)
+        XCTAssertThrowsError(try InferencePipeline.upright(Data("bad".utf8)))
+        XCTAssertThrowsError(try DecisionPreparation.tensor(rgb: [0,0,0], width: 1, height: 1,
+            rect: PatchRect(x:0,y:0,width:2,height:1)))
+    }
+
     func testPythonTensorAndScoreParity() async throws {
         guard let path = ProcessInfo.processInfo.environment["TRAINED_FIXTURES"] else { throw XCTSkip("Export workflow supplies Python reference tensors") }
         let root = URL(fileURLWithPath: path)

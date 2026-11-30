@@ -80,8 +80,9 @@ python3 scheduling-simulation/network.py coordinator --host 0.0.0.0 --workers 1 
 
 The worker supplies its mode in each result; the Python coordinator does not
 select it. Set the mode on the iPhone before joining. A Swift coordinator's exported
-JSON preserves the detailed patch/stage metrics; the Python reference coordinator
-may only retain the fields supported by its report schema.
+JSON preserves the detailed patch/stage metrics. The Python reference coordinator
+also retains them in its full JSON results (its separate geolocation handoff omits
+patch timings). Use a different `--output` path for each run to preserve evidence.
 
 No battery saving claim follows from fewer crops alone. Device measurements are
 required. A skipped image legitimately returns an empty success result; it is not

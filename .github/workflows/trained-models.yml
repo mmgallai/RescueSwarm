@@ -27,9 +27,9 @@ jobs:
           .venv-trained/bin/pip install torch==2.7.0 torchvision==0.22.0 coremltools==9.0 numpy==1.26.4 Pillow==11.2.1
       - run: .venv-trained/bin/python tools/trained/export_decision.py
       - run: .venv-trained/bin/python tools/trained/make_fixtures.py
-      - run: swift test --filter TrainedDetectorTests
+      - run: swift test -c release --filter TrainedDetectorTests
       - run: .venv-trained/bin/python tools/trained/validate.py prepare
-      - run: swift test --filter TrainedValidationTests
+      - run: swift test -c release --filter TrainedValidationTests
       - run: .venv-trained/bin/python tools/trained/validate.py audit
       - uses: actions/upload-artifact@v4
         with:
