@@ -10,6 +10,8 @@ final class TAKPublisher: ObservableObject {
     @Published private(set) var enabled = false
     @Published private(set) var status = "Disabled"
     @Published private(set) var submitted = 0
+    @Published private(set) var chatsSubmitted = 0
+    @Published var chatAlerts = true
     @Published private(set) var skipped = 0
     @Published private(set) var unconfirmed = 0
 
@@ -19,8 +21,14 @@ final class TAKPublisher: ObservableObject {
     private var reconnects = 0
     private var timeout: Task<Void, Never>?
     private var ready = false
-    private var pending: [TAKEvent] = []
-    private var inFlight: TAKEvent?
+    private var outbox = TAKOutbox()
+    private let senderUID: String = {
+        let key = "RescueSwarm.TAKSenderUID"
+        if let saved = UserDefaults.standard.string(forKey: key) { return saved }
+        let value = "RescueSwarm-" + UUID().uuidString
+        UserDefaults.standard.set(value, forKey: key)
+        return value
+    }()
 
     func enable(host: String, port: String, identityURL: URL, password: String, caURL: URL?) {
         guard !enabled else { return }
@@ -82,6 +90,8 @@ final class TAKPublisher: ObservableObject {
             }, DispatchQueue(label: "RescueSwarm.TAKTrust"))
 
             submitted = 0
+            chatsSubmitted = 0
+            outbox = TAKOutbox()
             skipped = 0
             unconfirmed = 0
             enabled = true
@@ -130,24 +140,20 @@ final class TAKPublisher: ObservableObject {
     func publish(_ sightings: ArraySlice<Sighting>) {
         guard enabled else { return }
         for sighting in sightings {
-            guard pending.count < 256, let event = TAKEvent(sighting), event.expires > Date() else {
+            if outbox.enqueue(sighting, chatEnabled: chatAlerts, senderUID: senderUID,
+                              callsign: "RescueSwarm-" + String(senderUID.suffix(6))) == .rejected {
                 skipped += 1
-                continue
             }
-            pending.append(event)
         }
         sendNext()
     }
 
     private func sendNext() {
-        guard ready, let connection, inFlight == nil else { return }
-        while let event = pending.first {
-            pending.removeFirst()
-            guard event.expires > Date() else {
-                skipped += 1
-                continue
-            }
-            inFlight = event
+        guard ready, let connection, outbox.inFlight == nil else { return }
+        let expiredBefore = outbox.expired
+        let next = outbox.next()
+        skipped += outbox.expired - expiredBefore
+        if let event = next {
             armTimeout("TAK write timed out. Delivery is unconfirmed.")
             connection.send(content: event.bytes, completion: .contentProcessed { [weak self, weak connection] error in
                 Task { @MainActor in
@@ -156,8 +162,9 @@ final class TAKPublisher: ObservableObject {
                     if let error {
                         self.connectionLost("TAK write failed: \(error.localizedDescription)")
                     } else {
-                        self.inFlight = nil
+                        self.outbox.acknowledge()
                         self.submitted += 1
+                        if event.kind == .chat { self.chatsSubmitted += 1 }
                         self.reconnects = 0
                         self.sendNext()
                     }
@@ -203,12 +210,8 @@ final class TAKPublisher: ObservableObject {
             disconnect(message)
             return
         }
-        if let event = inFlight {
-            // The previous write may have reached the server. Reuse the CoT UID
-            // so a retry updates the same map marker.
-            pending.insert(event, at: 0)
-            inFlight = nil
-        }
+        // Retry the exact marker/chat UID if the previous write was unconfirmed.
+        outbox.retry()
         reconnects += 1
         let delay = reconnects
         status = "\(message). Reconnecting (\(delay)/2)…"
@@ -223,9 +226,7 @@ final class TAKPublisher: ObservableObject {
         reconnect = nil
         makeConnection = nil
         closeConnection()
-        unconfirmed += pending.count + (inFlight == nil ? 0 : 1)
-        pending.removeAll()
-        inFlight = nil
+        unconfirmed += outbox.discard()
         enabled = false
         status = message
     }
@@ -270,6 +271,10 @@ struct TAKSettings: View {
 
     var body: some View {
         Section("TAK Server") {
+            Toggle("Send person alerts to TAK chat", isOn: $publisher.chatAlerts)
+                .disabled(publisher.enabled)
+            Text("Chat alerts go to All Chat Rooms on this server. Recipient notification settings apply. One alert per detection, not per unique person across images.")
+                .font(.footnote)
             if publisher.enabled {
                 Button("Disable live publishing", role: .destructive) { publisher.disable() }
             } else {
@@ -297,6 +302,8 @@ struct TAKSettings: View {
             Text(publisher.status)
             if let importError { Text(importError).foregroundStyle(.red) }
             LabeledContent("Submitted to TLS stream", value: String(publisher.submitted))
+            LabeledContent("Chat alerts submitted", value: String(publisher.chatsSubmitted))
+            Text("Submitted does not confirm receipt or a notification on another device.").font(.footnote)
             LabeledContent("Skipped", value: String(publisher.skipped))
             LabeledContent("Unconfirmed on disconnect", value: String(publisher.unconfirmed))
         }
