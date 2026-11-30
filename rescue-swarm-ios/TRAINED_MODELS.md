@@ -63,6 +63,26 @@ it is not the tested 16-region filtering pipeline adopted here.
 6. Disconnect one worker during a separate recovery run. Confirm reassignment and
    unique accepted task IDs. Test live iTAK receipt separately with valid telemetry.
 
+From the repository root, download only the frozen 32-photo sample (standard
+Python, no training dependencies):
+
+```bash
+python3 rescue-swarm-ios/tools/parity/compare.py provision --root ~/RescueSwarm-validation-32
+```
+
+Transfer those original JPG files to the coordinator iPhone's Files app and
+choose them in RescueSwarm. Preserve `manifest.json` on the Mac for scoring.
+If using a Python coordinator instead, set both task and run deadlines explicitly:
+
+```bash
+python3 scheduling-simulation/network.py coordinator --host 0.0.0.0 --workers 1 --images ~/RescueSwarm-validation-32 --task-timeout 120 --run-timeout 1800
+```
+
+The worker supplies its mode in each result; the Python coordinator does not
+select it. Set the mode on the iPhone before joining. A Swift coordinator's exported
+JSON preserves the detailed patch/stage metrics; the Python reference coordinator
+may only retain the fields supported by its report schema.
+
 No battery saving claim follows from fewer crops alone. Device measurements are
 required. A skipped image legitimately returns an empty success result; it is not
 a failed task. Full-resolution decode is capped at 48 megapixels for this build.
