@@ -29,7 +29,7 @@ jobs:
           .venv-trained/bin/pip install torch==2.2.2 torchvision==0.17.2 numpy==1.26.4 coremltools==9.0 Pillow==11.2.1
       - run: python tools/test_project.py
       - run: .venv-trained/bin/python tools/trained/make_fixtures.py
-      - run: swift test -c release
+      - run: env -u TRAINED_VALIDATION swift test -c release
       - run: .venv-trained/bin/python tools/trained/validate.py prepare
       - run: swift test -c release --filter TrainedValidationTests
       - run: .venv-trained/bin/python tools/trained/validate.py audit

@@ -46,6 +46,9 @@ it is not the tested 16-region filtering pipeline adopted here.
 
 1. Pull this branch/build on the Mac and install on each iPhone. Record commit,
    device model, iOS version, battery level and thermal state. Keep apps foreground.
+   **For timing, use Product → Scheme → Edit Scheme → Run → Build Configuration:
+   Release**, and disconnect the debugger after launching. Debug builds leave the
+   Swift preprocessing loops unoptimized and are unsuitable for speed comparisons.
 2. Put coordinator and workers on the same Wi-Fi. Use **120 seconds** task timeout
    for all modes initially. The coordinator still only coordinates; workers detect.
 3. Choose the same corrected HERIDAL validation sample used in prior testing.
