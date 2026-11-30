@@ -45,6 +45,11 @@ struct ContentView: View {
                         Text("Worker").tag("worker")
                     }.pickerStyle(.segmented)
                     if model.role == "worker" {
+                        Picker("Detection pipeline", selection: $model.inferenceMode) {
+                            ForEach(InferenceMode.allCases, id: \.self) { mode in Text(mode.title).tag(mode) }
+                        }
+                        Text("Use the same mode on every worker in a comparison. The decision filter is experimental; phone speed and recall must be measured.")
+                            .font(.footnote)
                         Button(discovery.state.searching ? "Refresh nearby sessions" : "Find nearby sessions") { discovery.start() }
                         if let problem = discovery.state.problem { Text(problem).foregroundStyle(.red) }
                         if discovery.state.searching && discovery.state.sessions.isEmpty {
@@ -67,6 +72,7 @@ struct ContentView: View {
                     }
                     TextField("Port", text: $model.port).keyboardType(.numberPad)
                     if model.role == "coordinator" {
+                        Stepper("Task timeout: \(Int(model.taskDeadline)) seconds", value: $model.taskDeadline, in: 30...300, step: 30)
                         TextField("Session name", text: $model.sessionName)
                         LabeledContent("Image", value: model.imageName)
                         Button("Choose images") { importing = true }

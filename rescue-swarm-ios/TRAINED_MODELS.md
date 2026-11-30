@@ -1,0 +1,78 @@
+# Trained-model device testing
+
+This build includes three worker modes. Select the mode before connecting:
+
+| Mode | Pipeline |
+| --- | --- |
+| Original YOLO | Original COCO YOLO26n, whole image at 1280, confidence 0.25 |
+| Trained YOLO | Retained D85 YOLO26n, 16 crops, 10% margin on each side, 640 input |
+| Trained YOLO + decision filter | D90 epoch-1 filter scores the 16 nonoverlapping patches at 224; retained regions run through the same D85 overlapping crops |
+
+The filtered mode is selected initially for this experimental build. For a fair
+comparison, first measure **trained YOLO**, then **trained YOLO + decision filter**
+on exactly the same source images. Use the same mode on all workers in a run.
+Models are included in the Xcode project; no export, server or download is needed
+to build. Open `RescueSwarm.xcodeproj`, select your signing team and iPhone, build
+and run. The original model is retained for comparison and rollback.
+
+## Frozen selection
+
+- YOLO checkpoint: D85 `mixed640/weights/best.pt`, SHA256
+  `321b3164ad4c94005345bfd716997e2e5741d6dfb6687dabd156080e1cec47ae`.
+  Later D90 fine-tuning did not improve corrected-validation recall at precision >=70%.
+- Decision checkpoint: corrected-label D90 epoch 1, SHA256
+  `238ca7da8fb1c9c111b8f88b614bcbf4c86635fbfd4e952c436089a93124a1b9`.
+- Decision logit cutoff: **-2.9621854291687013**. Keep scores equal to or above
+  the cutoff. These are not calibrated probabilities. Any decision error or
+  nonfinite score keeps all regions, with a reason recorded in the report.
+- YOLO final inclusive confidence: **0.2193603515625**; inference floor
+  **0.21923828125**; per-crop and global NMS IoU **0.5**.
+- Retained crops run in descending decision-score order. Boxes return to full
+  upright-image coordinates; global NMS removes overlap duplicates. NMS ties
+  retain original grid order. All results are sent after the whole image finishes.
+- iOS runs crops sequentially to bound memory. This differs from the GB10 batch
+  of 16. The decision model runs on the worker, not the coordinator: this build
+  tests local compute savings and does **not** reduce image-transfer bytes.
+
+The 247-image research validation (427 annotations) gave D85 317 true positives,
+134 false positives and 110 misses. The filter skipped 598/3952 patches (15.13%)
+while preserving those 317 detections in that GB10 experiment. It was **slower**:
+47.25 ms versus 38.79 ms per image. These are reused validation results, not
+guarantees for Core ML, iPhones, unseen images or rescue operations. Whole-image
+2560 used the same checkpoint with a different, more costly inference recipe;
+it is not the tested 16-region filtering pipeline adopted here.
+
+## Evi's device checklist
+
+1. Pull this branch/build on the Mac and install on each iPhone. Record commit,
+   device model, iOS version, battery level and thermal state. Keep apps foreground.
+2. Put coordinator and workers on the same Wi-Fi. Use **120 seconds** task timeout
+   for all modes initially. The coordinator still only coordinates; workers detect.
+3. Choose the same corrected HERIDAL validation sample used in prior testing.
+   The frozen list/hashes/labels are in `tools/parity/manifest.json`. Existing
+   `tools/parity/compare.py` provisioning can retrieve the 32 photos. Do not use
+   marked-up review images. These are validation images, not a new test set.
+4. Run a small warmup, then at least three measured repeats per configuration:
+   trained YOLO with one worker, filtered with one, then both modes with two workers.
+   Alternate mode order and allow cooling. Use the same images and timeout.
+5. Export every coordinator JSON report. Each trained result includes model hashes,
+   pipeline mode, thresholds, patch execution order, scores, kept count, decision
+   time, YOLO time, decode time, total worker processing time and any gate fallback.
+   Report batch time, retries/failures, people found/missed, and differences in
+   specific person identities between modes. Do not compare only total detections.
+6. Disconnect one worker during a separate recovery run. Confirm reassignment and
+   unique accepted task IDs. Test live iTAK receipt separately with valid telemetry.
+
+No battery saving claim follows from fewer crops alone. Device measurements are
+required. A skipped image legitimately returns an empty success result; it is not
+a failed task. Full-resolution decode is capped at 48 megapixels for this build.
+Core ML/image decoding differences can move predictions near thresholds. Source
+model hashes and export checks are in `tools/trained/model-manifest.json`.
+
+## Automated evidence
+
+`Trained model export and parity` checks PyTorch/Core ML scores, Swift bicubic
+preprocessing, real trained inference and the frozen 32-image validation comparison.
+`Simulator end-to-end` checks original, trained and filtered worker sessions,
+including filtered disconnect recovery. These checks do not establish phone speed,
+energy savings, exact historical recall or actual iTAK delivery.

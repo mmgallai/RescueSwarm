@@ -49,7 +49,7 @@ def read_json(path):
     return json.loads(path.read_text()) if path.exists() else {}
 
 
-def validate(report, recovery):
+def validate(report, recovery, mode='original'):
     assert report["state"] == "finished", report
     assert report["failed_task_ids"] == [], report
     results = report["results"]
@@ -63,9 +63,15 @@ def validate(report, recovery):
     for row in results:
         result = row["result"]
         assert result["status"] == "success" and result["synthetic"] is False
-        assert result["detector"] == "yolo26n"
+        assert result["detector"] == ("yolo26n" if mode == 'original' else 'yolo26n-d85')
         assert result["image_size"] == {"width": 810, "height": 1080}
-        assert result["detections"], "Real detector must find at least one person"
+        if mode == 'original':
+            assert result["detections"], "Original detector must find at least one person"
+        else:
+            assert result['detector_config']['pipeline'] == mode
+            assert result['pipeline_metrics']['total_patches'] == 16
+            assert not result['pipeline_metrics'].get('decision_fallback')
+            if mode == 'trained': assert len(result['pipeline_metrics']['kept_patches']) == 16
         detections += len(result["detections"])
     sightings = report["sightings"]
     assert len(sightings) == detections
@@ -115,9 +121,12 @@ def main():
             sim("bootstatus", device, "-b")
             sim("install", device, str(args.app.resolve()))
             containers.append(Path(sim("get_app_container", device, bundle, "data")))
-        for case, policy, recovery in [("next-available", "nextAvailable", False),
-                                       ("round-robin", "roundRobin", False),
-                                       ("disconnect-recovery", "nextAvailable", True)]:
+        for case, policy, recovery, mode in [("next-available", "nextAvailable", False, "original"),
+                                       ("round-robin", "roundRobin", False, "original"),
+                                       ("disconnect-recovery", "nextAvailable", True, "original"),
+                                       ("trained-yolo", "nextAvailable", False, "trained"),
+                                       ("trained-filtered", "nextAvailable", False, "filtered"),
+                                       ("filtered-recovery", "nextAvailable", True, "filtered")]:
             case_dir = args.output / case
             case_dir.mkdir(exist_ok=True)
             for i, container in enumerate(containers):
@@ -128,7 +137,7 @@ def main():
                 (documents / "e2e-config.json").write_text(json.dumps({"role": "coordinator" if i == 0 else "worker",
                     "port": "18765", "policy": policy,
                     "holdTask": recovery and (i == 1 or args.embedded_workers),
-                    "embeddedWorkers": args.embedded_workers}))
+                    "embeddedWorkers": args.embedded_workers, "inferenceMode": mode}))
             docs = containers[0] / "Documents"
             images = docs / "images"
             images.mkdir(exist_ok=True)
@@ -155,7 +164,7 @@ def main():
             assert len(reports) == 1, reports
             report_path = reports.pop()
             shutil.copy2(report_path, case_dir / "session-report.json")
-            summaries[case] = validate(read_json(report_path), recovery)
+            summaries[case] = validate(read_json(report_path), recovery, mode)
             print(case, json.dumps(summaries[case]), flush=True)
             for device in devices:
                 subprocess.run(["xcrun", "simctl", "terminate", device, bundle], capture_output=True, timeout=30)
