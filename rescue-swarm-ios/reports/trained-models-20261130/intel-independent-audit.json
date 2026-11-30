@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "images": 32,
+  "annotations": 53,
+  "counts": {
+    "trained": {
+      "tp": 29,
+      "fp": 25,
+      "fn": 24
+    },
+    "filtered": {
+      "tp": 29,
+      "fp": 25,
+      "fn": 24
+    }
+  },
+  "skipped_patches": 61,
+  "total_patches": 512,
+  "additional_people_lost": [],
+  "images_with_exactly_identical_detections": 31,
+  "source_manifest_unchanged": true,
+  "run": "https://github.com/mmgallai/RescueSwarm/actions/runs/46468224905",
+  "files": {
+    "audit.json": "fe91799ce8531698fe3939de9ea6d0e4560eb21a61b7a08bf9c7256167c476fd",
+    "manifest.json": "ded32b235003c4325e7a08b697708664e10e201ebf2dd7a845c9368e309b3e67",
+    "swift-pipelines.json": "0b37d0cad99935e4fa21a9eb7d631b9db7fc01adbafa4df2a4fac80b1926ae25"
+  }
+}

@@ -27,7 +27,7 @@ jobs:
           sysctl hw.memsize hw.ncpu
           xcrun simctl list runtimes
       - name: Build simulator app with isolated test driver
-        run: xcodebuild -project RescueSwarm.xcodeproj -scheme RescueSwarm -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG CODE_SIGNING_ALLOWED=NO build
+        run: xcodebuild -project RescueSwarm.xcodeproj -scheme RescueSwarm -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG SWIFT_OPTIMIZATION_LEVEL=-O CODE_SIGNING_ALLOWED=NO build
       - name: One coordinator and two real Core ML workers
         env:
           SEPARATE_SIMULATORS: ${{ inputs.separate_simulators || 'false' }}
