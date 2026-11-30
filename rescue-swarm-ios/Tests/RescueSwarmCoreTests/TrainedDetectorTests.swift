@@ -46,7 +46,8 @@ final class TrainedDetectorTests: XCTestCase {
             XCTAssertLessThan(errors.max()!, 1.01 / (255 * 0.224))
             XCTAssertLessThan(errors.reduce(0,+)/Float(errors.count), 0.0001)
             let input = try MLDictionaryFeatureProvider(dictionary: ["pixels": MLFeatureValue(multiArray: tensor)])
-            let score = try XCTUnwrap(gate.prediction(from: input).featureValue(for: "score")?.multiArrayValue?[0].doubleValue)
+            let prediction = try await gate.prediction(from: input)
+            let score = try XCTUnwrap(prediction.featureValue(for: "score")?.multiArrayValue?[0].doubleValue)
             let reference = row["score"] as! Double
             XCTAssertEqual(score, reference, accuracy: 0.01)
             XCTAssertEqual(score >= InferencePipeline.cutoff, reference >= InferencePipeline.cutoff)

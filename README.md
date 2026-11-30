@@ -8,6 +8,10 @@ Swift coordinator, Core ML person detector and geolocation package. See
 [the integration guide](rescue-swarm-ios/INTEGRATION.md) for image telemetry import,
 saved sightings, assumptions and physical-device verification.
 
+The app now includes the retained **D85 trained YOLO** and **D90 decision filter**.
+Workers can select original YOLO, trained tiled YOLO, or trained YOLO with filtering.
+Phone speedup is unverified.
+
 ## Platform scope
 
 Main targets iOS. The Android prototype is preserved separately on
