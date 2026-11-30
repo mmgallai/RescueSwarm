@@ -1,7 +1,7 @@
 name: Simulator end-to-end
 on:
   push:
-    branches: [main, codex/swift-integration]
+    branches: [main, codex/swift-integration, codex/trained-ios-models]
   workflow_dispatch:
     inputs:
       separate_simulators:

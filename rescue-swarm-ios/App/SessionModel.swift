@@ -44,7 +44,9 @@ final class SessionModel: ObservableObject {
     private var began: TimeInterval = 0
     private var workerReady = false
     private var workerID = "iphone-" + String(UUID().uuidString.prefix(8))
-    private var detector: PersonDetector?  // loaded once, before the first worker session
+    @Published var inferenceMode: InferenceMode = .filtered
+    @Published var taskDeadline: Double = 120
+    private var detector: InferencePipeline?
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     init() {
@@ -131,6 +133,7 @@ final class SessionModel: ObservableObject {
                 imageIDs: batch?.items.map(\.imageID) ?? ["fixture.ppm"],
                 expectedWorkers: policy == .single ? 1 : expectedWorkers)
             report?.telemetry = imageTelemetry
+            report?.task_timeout_s = taskDeadline
             do { try checkpoint() } catch {
                 stop("Cannot start: report could not be saved.", saveReport: false)
                 reportError = error.localizedDescription; return
@@ -159,17 +162,16 @@ final class SessionModel: ObservableObject {
             } catch { stop("Cannot listen: \(error.localizedDescription)"); return }
         } else {
             let target = discovered ?? .hostPort(host: NWEndpoint.Host(address.trimmingCharacters(in: .whitespacesAndNewlines)), port: endpoint)
-            if detector != nil {
+            if detector?.mode == inferenceMode {
                 attach(Peer(NWConnection(to: target, using: .tcp)), session: session)
             } else {
                 // A worker is not ready until its model is loaded, so load before saying hello.
                 status = "Loading person detector…"
                 Task { [weak self] in
                     do {
-                        guard let url = Bundle.main.url(forResource: "YOLO26n", withExtension: "mlmodelc")
-                        else { throw CocoaError(.fileNoSuchFile) }
-                        let loaded = try await PersonDetector.load(from: url)
-                        guard let self, self.generation == session else { return }
+                        guard let self else { return }
+                        let loaded = try await InferencePipeline.load(mode: self.inferenceMode)
+                        guard self.generation == session else { return }
                         self.detector = loaded
                         self.attach(Peer(NWConnection(to: target, using: .tcp)), session: session)
                     } catch {
@@ -274,7 +276,7 @@ final class SessionModel: ObservableObject {
             work = Task { [weak self, weak peer] in
                 // Off the main actor, so heartbeats keep going while the model runs.
                 let result = await Task.detached(priority: .userInitiated) {
-                    DetectionWorker.process(payload, task: task, attempt: attempt, imageID: imageID, detector: detector)
+                    detector.process(payload, task: task, attempt: attempt, imageID: imageID)
                 }.value
                 guard let self, let peer, self.generation == session else { return }
                 peer.send(Frame(result)); self.completed += 1
@@ -337,7 +339,7 @@ final class SessionModel: ObservableObject {
             for peer in peers.values { peer.send(Frame(Message(type: "heartbeat"))) }
         } else {
             for (id, peer) in Array(peers) {
-                if now - (seen[id] ?? now) > 3 || now - (assignedAt[id] ?? now) > 10 {
+                if now - (seen[id] ?? now) > 3 || now - (assignedAt[id] ?? now) > taskDeadline {
                     peer.close("Heartbeat or task deadline expired")
                 }
             }
@@ -402,12 +404,14 @@ final class SessionModel: ObservableObject {
             let policy: String
             let holdTask: Bool
             let embeddedWorkers: Bool?
+            let inferenceMode: String?
         }
         var embeddedWorkers: [SessionModel] = []
         defer { for worker in embeddedWorkers { worker.stop("Simulator session cleanup") } }
         do {
             let config = try JSONDecoder().decode(Configuration.self, from: Data(contentsOf: directory.appendingPathComponent("e2e-config.json")))
             role = config.role; port = config.port; address = "127.0.0.1"
+            inferenceMode = InferenceMode(rawValue: config.inferenceMode ?? "original") ?? .original
             policy = try TaskLedger.Policy(rawValue: config.policy).unwrapForSimulator()
             expectedWorkers = 2; simulatorHoldTask = config.holdTask
             if role == "coordinator" {
@@ -424,6 +428,7 @@ final class SessionModel: ObservableObject {
                 for index in 0..<2 {
                     let worker = SessionModel()
                     worker.role = "worker"; worker.port = port; worker.address = address
+                    worker.inferenceMode = inferenceMode
                     worker.simulatorHoldTask = config.holdTask && index == 0
                     worker.start()
                     embeddedWorkers.append(worker)

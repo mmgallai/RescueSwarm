@@ -10,6 +10,17 @@
 	<string>56</string>
 	<key>objects</key>
 	<dict>
+		<key>029319083D12046EF130DC4B</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>folder.mlpackage</string>
+			<key>path</key>
+			<string>App/DecisionD90.mlpackage</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
 		<key>0B0C687DF8B6B8DC790B519C</key>
 		<dict>
 			<key>buildSettings</key>
@@ -237,6 +248,8 @@
 				<string>4FB7DA79AA3FDEDEEC8AA501</string>
 				<string>7944F3A8292CAB9774F6F8B2</string>
 				<string>A71A73110000000000000002</string>
+				<string>B46026FA8116344A582D7BC7</string>
+				<string>BA993A129DA85A0B485A6F96</string>
 			</array>
 			<key>isa</key>
 			<string>PBXSourcesBuildPhase</string>
@@ -265,6 +278,24 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
+		<key>A71A73110000000000000001</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>App/TAKPublisher.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>A71A73110000000000000002</key>
+		<dict>
+			<key>fileRef</key>
+			<string>A71A73110000000000000001</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
 		<key>A8792157CB4F27FB949C035F</key>
 		<dict>
 			<key>explicitFileType</key>
@@ -288,6 +319,8 @@
 				<string>9CEEC13202AFBF12EE3ABB99</string>
 				<string>A8792157CB4F27FB949C035F</string>
 				<string>A71A73110000000000000001</string>
+				<string>DCA326F7D60A6E4DE3C9D331</string>
+				<string>029319083D12046EF130DC4B</string>
 			</array>
 			<key>isa</key>
 			<string>PBXGroup</string>
@@ -312,6 +345,13 @@
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
+		<key>B46026FA8116344A582D7BC7</key>
+		<dict>
+			<key>fileRef</key>
+			<string>DCA326F7D60A6E4DE3C9D331</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
 		<key>B718F1354F7247312ECA086D</key>
 		<dict>
 			<key>isa</key>
@@ -320,6 +360,13 @@
 			<string>BC4A71180870F7945155FBB0</string>
 			<key>productName</key>
 			<string>RescueSwarmCore</string>
+		</dict>
+		<key>BA993A129DA85A0B485A6F96</key>
+		<dict>
+			<key>fileRef</key>
+			<string>029319083D12046EF130DC4B</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
 		</dict>
 		<key>BC4A71180870F7945155FBB0</key>
 		<dict>
@@ -336,6 +383,17 @@
 			<string>folder.mlpackage</string>
 			<key>path</key>
 			<string>App/YOLO26n.mlpackage</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>DCA326F7D60A6E4DE3C9D331</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>folder.mlpackage</string>
+			<key>path</key>
+			<string>App/YOLO26nD85.mlpackage</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>
@@ -388,24 +446,6 @@
 			<string>App/SessionDiscovery.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
-		</dict>
-		<key>A71A73110000000000000001</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>lastKnownFileType</key>
-			<string>sourcecode.swift</string>
-			<key>path</key>
-			<string>App/TAKPublisher.swift</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>A71A73110000000000000002</key>
-		<dict>
-			<key>fileRef</key>
-			<string>A71A73110000000000000001</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
 		</dict>
 	</dict>
 	<key>rootObject</key>

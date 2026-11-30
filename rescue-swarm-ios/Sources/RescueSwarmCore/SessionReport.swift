@@ -20,6 +20,7 @@ public struct SessionReport: Codable, Identifiable {
     public var stop_reason: String?
     public var elapsed_s: Double = 0
     public var batch_s: Double?
+    public var task_timeout_s: Double?
     public var assignments = 0
     public var retries = 0
     // Bytes submitted to transport, not confirmed wire delivery; includes retry payloads.

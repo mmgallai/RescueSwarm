@@ -12,6 +12,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ProjectTests(unittest.TestCase):
+    def test_trained_model_hashes(self):
+        manifest = json.loads((ROOT / 'tools/trained/model-manifest.json').read_text())
+        for relative, expected in manifest['coreml_files'].items():
+            path = ROOT / relative
+            data = path.read_bytes()
+            if path.suffix == '.json': data = data.replace(b'\r\n', b'\n')
+            self.assertEqual(hashlib.sha256(data).hexdigest(), expected, relative)
+
     def test_xcode_sources_and_package_references(self):
         project = plistlib.loads((ROOT/"RescueSwarm.xcodeproj/project.pbxproj").read_bytes())
         objects = project["objects"]

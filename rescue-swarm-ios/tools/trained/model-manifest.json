@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "yolo_checkpoint_sha256": "321b3164ad4c94005345bfd716997e2e5741d6dfb6687dabd156080e1cec47ae",
+  "decision_checkpoint_sha256": "238ca7da8fb1c9c111b8f88b614bcbf4c86635fbfd4e952c436089a93124a1b9",
+  "decision_cutoff": -2.9621854291687013,
+  "yolo_confidence": 0.2193603515625,
+  "inference_confidence": 0.21923828125,
+  "iou": 0.5,
+  "grid": [
+    4,
+    4
+  ],
+  "overlap_per_side": 0.1,
+  "coreml_files": {
+    "App/YOLO26nD85.mlpackage/Manifest.json": "49fa51973b754a3b71e5593e3f6fa1dc4e77611c19e83f9664072dfa51e879d5",
+    "App/YOLO26nD85.mlpackage/Data/com.apple.CoreML/model.mlmodel": "b5cefcde74e7bcdf5a19fdd25c40ff111e0d25558d00fbae5f0800805f0a10e8",
+    "App/YOLO26nD85.mlpackage/Data/com.apple.CoreML/weights/weight.bin": "f2a1dc4f7db957bb539d67682733475328cb0599ce0a020c3f04d8abf0e92772",
+    "App/DecisionD90.mlpackage/Manifest.json": "734590adbcb0ea5edd588174a7dffc377f2f444ad86f183c3ac896d2074651cb",
+    "App/DecisionD90.mlpackage/Data/com.apple.CoreML/model.mlmodel": "73a4435b0df28934bfd93a952769dd764f24b264db407541c1dab1f4bc737ae1",
+    "App/DecisionD90.mlpackage/Data/com.apple.CoreML/weights/weight.bin": "395fa03275bb2cd643869663ca7e6444d000d269dcd363aac2c4448446327334"
+  },
+  "decision_export": {
+    "checkpoint_sha256": "238ca7da8fb1c9c111b8f88b614bcbf4c86635fbfd4e952c436089a93124a1b9",
+    "coreml_files": {
+      "DecisionD90.mlpackage/Manifest.json": "734590adbcb0ea5edd588174a7dffc377f2f444ad86f183c3ac896d2074651cb",
+      "DecisionD90.mlpackage/Data/com.apple.CoreML/model.mlmodel": "73a4435b0df28934bfd93a952769dd764f24b264db407541c1dab1f4bc737ae1",
+      "DecisionD90.mlpackage/Data/com.apple.CoreML/weights/weight.bin": "395fa03275bb2cd643869663ca7e6444d000d269dcd363aac2c4448446327334"
+    },
+    "max_score_error": 1.1920928955078125e-05,
+    "cases": 16,
+    "precision": "float32",
+    "preprocessing": "normalized NCHW; quantized separable antialiased bicubic, black padding, ImageNet mean/std",
+    "cutoff": -2.9621854291687013
+  },
+  "limitations": [
+    "Reused validation selection, not rescue readiness.",
+    "Sequential phone crops differ from GB10 batch16.",
+    "Native Swift pixels are not exactly historical PIL/OpenCV pixels."
+  ]
+}

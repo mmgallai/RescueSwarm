@@ -21,6 +21,12 @@ public struct DetectorConfig: Codable, Equatable {
     public var imgsz: Int
     public var conf: Double
     public var runtime: String?  // "coreml" on phones; absent from the Python worker
+    public var pipeline: String?
+    public var checkpoint_sha256: String?
+    public var decision_checkpoint_sha256: String?
+    public var decision_cutoff: Double?
+    public var tile_overlap: Double?
+    public var nms_iou: Double?
     public init(model: String, imgsz: Int, conf: Double, runtime: String? = nil) {
         self.model = model; self.imgsz = imgsz; self.conf = conf; self.runtime = runtime
     }
@@ -44,6 +50,7 @@ public struct Message: Codable {
     public var image_size: ImageSize?
     public var error: String?
     public var detector_config: DetectorConfig?
+    public var pipeline_metrics: PipelineMetrics?
     public init(type: String) { self.type = type }
 }
 
