@@ -1,7 +1,7 @@
-# Current verification — 2026-11-29
+# Current verification — 2026-11-30
 
 See [the repository verification record](../VERIFICATION.md) for the physical
-iPhone session, Android emulator results, new TAK publisher and remaining tests.
+iPhone session, TAK publisher and remaining iOS tests.
 The records below are historical and do not override that status. Live iTAK
 marker delivery, physical multi-worker speedup and energy savings remain unverified.
 Fresh macOS/iOS build and test results are recorded in GitHub Actions per commit.

@@ -3,17 +3,15 @@ Distributed smartphone computing for drone-based search and rescue without inter
 
 ## Integrated iPhone app
 
-Open `rescue-swarm-ios/RescueSwarm.xcodeproj`. The integration branch connects the
+Open `rescue-swarm-ios/RescueSwarm.xcodeproj`. The app connects the
 Swift coordinator, Core ML person detector and geolocation package. See
 [the integration guide](rescue-swarm-ios/INTEGRATION.md) for image telemetry import,
 saved sightings, assumptions and physical-device verification.
 
-## Android worker
+## Platform scope
 
-The [Android worker](android-worker/README.md) runs YOLO26n on Android 9 or newer
-and uses the same coordinator protocol. Its approved ONNX model is included.
-The iPhone continues to use the existing Core ML model; cross-runtime accuracy
-and performance equivalence are not assumed.
+Main targets iOS. The Android prototype is preserved separately on
+[codex/android-worker](https://github.com/mmgallai/RescueSwarm/tree/codex/android-worker).
 
 ## Verification and limitations
 

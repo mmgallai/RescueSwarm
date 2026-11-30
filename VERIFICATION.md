@@ -1,8 +1,9 @@
 # Integration verification
 
-Review date: 29 November 2026. This repository combines the Python coordinator,
+Review date: 30 November 2026. This repository combines the Python coordinator,
 Python detector/data tools, Swift coordinator/detector/geolocation, experimental
-TAK publishing and the Android worker. It is a research prototype, not a validated
+TAK publishing. Main targets iOS; the Android prototype is preserved on the
+separate `codex/android-worker` branch. It is a research prototype, not a validated
 rescue system. GitHub Actions records fresh build/test results per commit.
 
 ## Physical iPhone session reported on 25 November
@@ -31,20 +32,6 @@ Four CoT events were generated using explicitly synthetic telemetry. The bus
 photo provides no real geolocation ground truth. TLS connection and package import
 were reported, but live receipt and iTAK marker rendering were not established.
 
-## Android tests recorded on 27 November
-
-The APK and six JVM tests passed, as did 20 existing coordinator tests. Lint had
-zero errors and 13 warnings. An API36 x86_64 emulator ran real ONNX inference,
-EXIF orientation and invalid-image tests. The unchanged Python coordinator
-accepted 12 tasks across single-worker, two-worker, disconnect recovery and two
-full-size aerial-photo runs. No tasks failed; recovery recorded one reassignment.
-Both workers completed two tasks in the normal two-worker case.
-
-Two worker instances shared one emulator. They were not two physical phones.
-The emulator displayed system/launcher hang dialogs; timings and UI smoothness
-are not physical-phone performance evidence. Xiaomi hardware, Android/iPhone
-Wi-Fi cooperation and Core ML/ONNX output parity remain unverified.
-
 ## Merge review and repeatable checks
 
 - `python -m pytest tests`: detector/data/message/geolocation tests; SAR-DAG
@@ -57,22 +44,18 @@ Wi-Fi cooperation and Core ML/ONNX output parity remain unverified.
   TLS publisher, which is not part of the Swift package's core-only tests.
 - Simulator end-to-end workflow uses embedded worker sessions by default and
   records that limitation. It does not establish physical-device performance.
-- Android CI verifies the committed model hash, unit tests, lint and APK build.
 
 Evi's Python `detector_config` field was retained while resolving the shared
 message schema. Aidan's corrected geolocation implementation was preserved.
-Existing iPhone detector weights and inference settings were not changed. The
-Android model is now committed so a fresh checkout does not need GB10 access.
+Existing iPhone detector weights and inference settings were not changed.
 
 ## Remaining acceptance work
 
 1. Retrieve raw Mac session reports and record the actual phone models/OS versions.
-2. Install the Android APK on the Xiaomi, then compare each phone alone and both
-   together over Wi-Fi with identical images, settings and repeated runs.
+2. Compare one iPhone worker against two iPhone workers over Wi-Fi with identical
+   images, settings and repeated runs.
 3. Test physical worker loss and record transfer, wait and inference separately.
-4. Complete the full aerial batch with the Swift coordinator. Its current fixed
-   ten-second task deadline may be too short for the Android CPU worker; Python
-   experiments use an explicit 60-second deadline instead.
+4. Complete the full aerial batch with the Swift coordinator and verify task deadlines on the actual iPhones.
 5. Confirm live CoT receipt and marker count/coordinates in iTAK. Local TLS writes
    are not delivery acknowledgments. Current events expire 60 seconds after
    capture; historical imagery is skipped rather than silently re-timestamped.
