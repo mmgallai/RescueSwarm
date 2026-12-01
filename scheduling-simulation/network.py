@@ -66,6 +66,43 @@ def load_images(directory, count):
     return images
 
 
+def shrink_image(data, max_side, quality=92):
+    """Downscale an image so its longer upright side is at most max_side, to cut transfer time.
+
+    Returns (bytes to send, scale) where scale maps the sent image's pixels back to the
+    original upright image's pixels; (data, None) when the image is already small enough.
+    The upright orientation is baked in, because workers report boxes in upright pixels.
+    Needs Pillow, imported here so the coordinator itself stays standard-library only.
+    """
+    import io
+    from PIL import Image, ImageOps
+
+    with Image.open(io.BytesIO(data)) as opened:
+        image = ImageOps.exif_transpose(opened)
+        width, height = image.size
+        if max(width, height) <= max_side:
+            return data, None
+        factor = max_side / max(width, height)
+        size = (max(1, round(width * factor)), max(1, round(height * factor)))
+        out = io.BytesIO()
+        image.convert("RGB").resize(size, Image.Resampling.LANCZOS).save(out, "JPEG", quality=quality)
+    return out.getvalue(), {"original_width": width, "original_height": height,
+                            "sent_width": size[0], "sent_height": size[1]}
+
+
+def scale_result(message, scale):
+    """Map a result's boxes and image_size from the shrunken image back to the original."""
+    sx = scale["original_width"] / scale["sent_width"]
+    sy = scale["original_height"] / scale["sent_height"]
+    for detection in message["detections"]:
+        x1, y1, x2, y2 = detection["box_xyxy"]
+        detection["box_xyxy"] = [min(x1 * sx, scale["original_width"]), min(y1 * sy, scale["original_height"]),
+                                 min(x2 * sx, scale["original_width"]), min(y2 * sy, scale["original_height"])]
+    message["image_size"] = {"width": scale["original_width"], "height": scale["original_height"]}
+    message["sent_image_size"] = {"width": scale["sent_width"], "height": scale["sent_height"]}
+    return message
+
+
 def validate_detections(message):
     size = message.get("image_size")
     if size is not None and (not isinstance(size, dict) or any(
@@ -97,8 +134,9 @@ def handoff_records(report, telemetry):
 
 
 class Coordinator:
-    def __init__(self, images, min_workers=2, task_timeout=10., heartbeat_timeout=3.,
-                 run_timeout=60., max_attempts=3, telemetry=None, policy="next_available"):
+    def __init__(self, images, min_workers=2, task_timeout=10., heartbeat_timeout=10.,
+                 run_timeout=60., max_attempts=3, telemetry=None, policy="next_available",
+                 scales=None):
         if not images or min_workers < 1 or max_attempts < 1:
             raise ValueError("Images, workers and attempts must be positive")
         if min(task_timeout, heartbeat_timeout, run_timeout) <= 0:
@@ -123,6 +161,7 @@ class Coordinator:
         self.run_timeout = run_timeout
         self.max_attempts = max_attempts
         self.telemetry = telemetry or {}
+        self.scales = scales or {}  # image_id -> shrink_image() scale, for images sent downscaled
         self.first_detection_result_s = self.first_synthetic_sighting_s = None
         self.pending = deque(range(len(images)))
         self.attempts = [0] * len(images)
@@ -247,6 +286,12 @@ class Coordinator:
                 if message["status"] == "failure":
                     raise ValueError("Worker reported failure: " + str(message.get("error", "unspecified"))[:200])
                 validate_detections(message)
+                scale = self.scales.get(self.images[task_id][0])
+                if scale:
+                    if message.get("image_size") not in (None, {"width": scale["sent_width"],
+                                                                "height": scale["sent_height"]}):
+                        raise ValueError("image_size does not match the downscaled image sent")
+                    message = scale_result(message, scale)
                 self.results[task_id] = {**message, "worker_id": name,
                                         "received_s": time.monotonic()-self.started}
                 if message["detections"]:
@@ -320,7 +365,8 @@ class Coordinator:
                 "config": {"policy": self.policy, "initial_roster": self.roster,
                            "min_workers": self.min_workers, "task_timeout_s": self.task_timeout,
                            "heartbeat_timeout_s": self.heartbeat_timeout,
-                           "run_timeout_s": self.run_timeout, "max_attempts": self.max_attempts},
+                           "run_timeout_s": self.run_timeout, "max_attempts": self.max_attempts,
+                           "downscaled_images": len(self.scales)},
                 "results": [self.results[k] for k in sorted(self.results)],
                 "failed_tasks": self.failed, "events": self.events}
 
@@ -396,13 +442,23 @@ async def main_async(args):
                          args.synthetic_sightings)
         return
     images = load_images(args.images, args.tasks)
+    scales = {}
+    if args.max_image_side:
+        shrunk = []
+        for image_id, data in images:
+            data, scale = shrink_image(data, args.max_image_side)
+            shrunk.append((image_id, data))
+            if scale:
+                scales[image_id] = scale
+        images = shrunk
     telemetry = json.loads(args.telemetry.read_text(encoding="utf-8")) if args.telemetry else {}
     worker_count = 1 if args.policy == "single" else args.workers
     delays = args.worker_delays or [.1*(i+1) for i in range(worker_count)]
     if len(delays) != worker_count:
         raise ValueError("Provide exactly one --worker-delays value per launched worker")
     coordinator = Coordinator(images, worker_count, task_timeout=args.task_timeout,
-                              run_timeout=args.run_timeout, telemetry=telemetry, policy=args.policy)
+                              heartbeat_timeout=args.heartbeat_timeout, run_timeout=args.run_timeout,
+                              telemetry=telemetry, policy=args.policy, scales=scales)
     port = await coordinator.start(args.host, args.port)
     print(f"Coordinator listening on {args.host}:{port}", flush=True)
     children = []
@@ -444,14 +500,21 @@ def main():
     parser.add_argument("--worker-delays", nargs="+", type=float, help="Mock seconds per worker in demo mode")
     parser.add_argument("--tasks", type=int, default=20)
     parser.add_argument("--images", type=Path)
-    parser.add_argument("--task-timeout", type=float, default=10.)
+    # Phones receive multi-MB photos over Wi-Fi; on a busy network one transfer can take
+    # several seconds, so the limits leave room for that rather than dropping busy workers.
+    parser.add_argument("--task-timeout", type=float, default=30.)
+    parser.add_argument("--heartbeat-timeout", type=float, default=10.,
+                        help="Seconds of worker silence before it is considered gone")
+    parser.add_argument("--max-image-side", type=int, default=0,
+                        help="Downscale images so the longer side is at most this many pixels before "
+                             "sending (needs Pillow); boxes are mapped back to original pixels. 0 = off")
     parser.add_argument("--telemetry", type=Path, help="JSON camera records keyed by image_id")
     parser.add_argument("--synthetic-sightings", action="store_true", help="Opt-in fixture detections; never real sightings")
     parser.add_argument("--delay", type=float, default=.15)
     parser.add_argument("--disconnect-once", action="store_true")
     parser.add_argument("--no-reconnect", action="store_true")
     parser.add_argument("--lifetime", type=float, default=70)
-    parser.add_argument("--run-timeout", type=float, default=60)
+    parser.add_argument("--run-timeout", type=float, default=3600)
     parser.add_argument("--output", type=Path, default=Path(__file__).parent/"results"/"network.json")
     args = parser.parse_args()
     if args.synthetic_sightings and (args.images or args.telemetry):

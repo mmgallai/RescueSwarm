@@ -124,6 +124,8 @@ final class SessionModel: ObservableObject {
         }
         generation = UUID(); completed = 0; failed = 0; running = true; began = now; batchStarted = false
         batchBegan = nil; report = nil
+        // Auto-Lock would suspend the app and drop it from the session, so keep the screen on while running.
+        UIApplication.shared.isIdleTimerDisabled = true
         sightings = []
         status = "Connecting…"
         let session = generation
@@ -338,13 +340,16 @@ final class SessionModel: ObservableObject {
             }
         }
     }
+    /// Seconds of silence before a worker counts as gone. Sending a multi-MB photo over busy
+    /// Wi-Fi can delay a worker's heartbeats by several seconds, so 3 s dropped working phones.
+    static let heartbeatTimeout: TimeInterval = 10
+
     private func tick() {
-        if now - began > 600 { stop("10-minute session limit reached. Start a new test session."); return }
         if role == "worker" && workerReady {
             for peer in peers.values { peer.send(Frame(Message(type: "heartbeat"))) }
         } else {
             for (id, peer) in Array(peers) {
-                if now - (seen[id] ?? now) > 3 || now - (assignedAt[id] ?? now) > taskDeadline {
+                if now - (seen[id] ?? now) > Self.heartbeatTimeout || now - (assignedAt[id] ?? now) > taskDeadline {
                     peer.close("Heartbeat or task deadline expired")
                 }
             }
@@ -358,6 +363,7 @@ final class SessionModel: ObservableObject {
             do { try checkpoint() } catch { savingError = "Final report save failed: \(error.localizedDescription)" }
         }
         generation = UUID(); running = false; workerReady = false
+        UIApplication.shared.isIdleTimerDisabled = false
         timer?.cancel(); timer = nil; work?.cancel(); work = nil
         listener?.cancel(); listener = nil
         for peer in peers.values { peer.close() }

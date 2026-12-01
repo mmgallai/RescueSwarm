@@ -72,8 +72,10 @@ Files are read off the UI thread when assigned, one image per active worker; ent
 datasets are not loaded into RAM. Selection is in-memory: relaunch restoration and
 cleanup of abandoned imports are still pending. No pause/resume yet.
 
-Each test session has a 10-minute limit. The coordinator gives a task 10 seconds and
-disconnects peers silent for 3 seconds; a failed assignment can retry up to 3 attempts.
+Sessions have no time limit, and the screen stays awake while one is running. The
+coordinator gives a task its configured deadline and disconnects peers silent for 10 seconds
+(sending multi-MB photos over Wi-Fi can delay heartbeats by several seconds); a failed
+assignment can retry up to 3 attempts.
 After loss, a worker rejoins using Start. Starting a new coordinator test creates a new
 in-memory ledger. Backgrounding stops the session explicitly; durable resume comes later.
 Only the coordinator acceptance proves a completed task; worker "submitted" is not acknowledgment.
