@@ -33,6 +33,23 @@ final class TrainedDetectorTests: XCTestCase {
             rect: PatchRect(x:0,y:0,width:2,height:1)))
     }
 
+    func testDecisionTensorMatchesAcrossRGBAndRGBA() throws {
+        let width = 11, height = 9
+        var rgb = [UInt8](), rgba = [UInt8]()
+        for pixel in 0..<(width * height) {
+            let channels = [UInt8(pixel), UInt8(255 - pixel), UInt8(pixel * 2)]
+            rgb.append(contentsOf: channels)
+            rgba.append(contentsOf: channels)
+            rgba.append(UInt8(pixel % 3))
+        }
+        let rect = PatchRect(x: 2, y: 1, width: 7, height: 5)
+        let reference = try DecisionPreparation.tensor(rgb: rgb, width: width, height: height, rect: rect)
+        let actual = try DecisionPreparation.tensor(pixels: rgba, bytesPerPixel: 4, width: width,
+                                                    height: height, rect: rect)
+        let count = reference.count * MemoryLayout<Float>.size
+        XCTAssertEqual(Data(bytes: actual.dataPointer, count: count), Data(bytes: reference.dataPointer, count: count))
+    }
+
     func testPythonTensorAndScoreParity() async throws {
         guard let path = ProcessInfo.processInfo.environment["TRAINED_FIXTURES"] else { throw XCTSkip("Export workflow supplies Python reference tensors") }
         let root = URL(fileURLWithPath: path)

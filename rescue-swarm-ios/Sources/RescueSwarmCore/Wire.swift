@@ -32,6 +32,21 @@ public struct DetectorConfig: Codable, Equatable {
     }
 }
 
+/// Coarse device readings sampled at the boundaries of worker inference.
+public struct WorkerDeviceSample: Codable {
+    public var battery_fraction: Float?
+    public var battery_state: String
+    public var thermal_state: String
+    public var low_power_mode: Bool
+
+    public init(batteryFraction: Float?, batteryState: String, thermalState: String, lowPowerMode: Bool) {
+        battery_fraction = batteryFraction
+        battery_state = batteryState
+        thermal_state = thermalState
+        low_power_mode = lowPowerMode
+    }
+}
+
 // Explicit snake_case matches the existing Python protocol, including optional fields.
 public struct Message: Codable {
     public var type: String
@@ -44,6 +59,10 @@ public struct Message: Codable {
     public var sha256: String?
     public var status: String?
     public var processing_ms: Double?
+    public var worker_device_before: WorkerDeviceSample?
+    public var worker_device_after: WorkerDeviceSample?
+    /// Whole app CPU time across threads during inference, in milliseconds.
+    public var worker_process_cpu_ms: Double?
     public var detections: [Detection]?
     public var synthetic: Bool?
     public var detector: String?

@@ -80,7 +80,12 @@ public enum DecisionPreparation {
         }
     }
     public static func tensor(rgb: [UInt8], width: Int, height: Int, rect: PatchRect) throws -> MLMultiArray {
-        guard width > 0, height > 0, rgb.count == width * height * 3,
+        try tensor(pixels: rgb, bytesPerPixel: 3, width: width, height: height, rect: rect)
+    }
+
+    static func tensor(pixels: [UInt8], bytesPerPixel: Int, width: Int, height: Int, rect: PatchRect) throws -> MLMultiArray {
+        guard bytesPerPixel == 3 || bytesPerPixel == 4,
+              width > 0, height > 0, pixels.count == width * height * bytesPerPixel,
               rect.x >= 0, rect.y >= 0, rect.width > 0, rect.height > 0,
               rect.x + rect.width <= width, rect.y + rect.height <= height else { throw DetectorError.undecodableImage }
         let size = 224
@@ -91,11 +96,23 @@ public enum DecisionPreparation {
         let top = Int((Double(size - rh) / 2).rounded(.toNearestOrEven))
         let wx = weights(from: rect.width, to: rw), wy = weights(from: rect.height, to: rh)
         var horizontal = [Float](repeating: 0, count: rect.height * rw * 3)
-        for y in 0..<rect.height { for x in 0..<rw { for c in 0..<3 {
-            var sum: Float = 0
-            for (j, weight) in wx[x] { sum += Float(rgb[((y + rect.y) * width + rect.x + j) * 3 + c]) * weight }
-            horizontal[(y * rw + x) * 3 + c] = min(255, max(0, sum)).rounded(.toNearestOrEven)
-        } } }
+        // Apply each coefficient to the three adjacent color samples in one pass.
+        for y in 0..<rect.height {
+            let sourceRow = ((y + rect.y) * width + rect.x) * bytesPerPixel
+            for x in 0..<rw {
+                var red: Float = 0, green: Float = 0, blue: Float = 0
+                for (j, weight) in wx[x] {
+                    let offset = sourceRow + j * bytesPerPixel
+                    red += Float(pixels[offset]) * weight
+                    green += Float(pixels[offset + 1]) * weight
+                    blue += Float(pixels[offset + 2]) * weight
+                }
+                let offset = (y * rw + x) * 3
+                horizontal[offset] = min(255, max(0, red)).rounded(.toNearestOrEven)
+                horizontal[offset + 1] = min(255, max(0, green)).rounded(.toNearestOrEven)
+                horizontal[offset + 2] = min(255, max(0, blue)).rounded(.toNearestOrEven)
+            }
+        }
         let array = try MLMultiArray(shape: [1, 3, 224, 224], dataType: .float32)
         let p = array.dataPointer.assumingMemoryBound(to: Float.self)
         let mean: [Float] = [0.485, 0.456, 0.406], std: [Float] = [0.229, 0.224, 0.225]
@@ -121,6 +138,10 @@ public struct PipelineMetrics: Codable {
     public var yolo_ms: Double
     public var decode_ms: Double
     public var decision_fallback: String?
+    public var decision_rgb_ms: Double?
+    public var decision_tensor_ms: Double?
+    public var decision_prediction_ms: Double?
+    public var worker_debug_assertions: Bool?
 }
 
 /// One serial inference pipeline per worker. Models are immutable after loading.
@@ -175,18 +196,29 @@ public final class InferencePipeline: @unchecked Sendable {
                 let began = DispatchTime.now().uptimeNanoseconds
                 do {
                     guard let decision else { throw DetectorError.missingModelOutput("Decision model not loaded") }
-                    let rgb = try Self.rgb(image)
+                    metrics.worker_debug_assertions = _isDebugAssertConfiguration()
+                    let rgbStart = DispatchTime.now().uptimeNanoseconds
+                    let rgba = try Self.rgba(image)
+                    metrics.decision_rgb_ms = elapsed(rgbStart)
+                    var tensorMS = 0.0
+                    var predictionMS = 0.0
                     var scores: [Double] = []
                     for rect in grid {
                         try Task.checkCancellation()
-                        let tensor = try DecisionPreparation.tensor(rgb: rgb, width: width, height: height, rect: rect)
+                        let tensorStart = DispatchTime.now().uptimeNanoseconds
+                        let tensor = try DecisionPreparation.tensor(pixels: rgba, bytesPerPixel: 4, width: width, height: height, rect: rect)
+                        tensorMS += elapsed(tensorStart)
                         let input = try MLDictionaryFeatureProvider(dictionary: ["pixels": MLFeatureValue(multiArray: tensor)])
+                        let predictionStart = DispatchTime.now().uptimeNanoseconds
                         let output = try decision.prediction(from: input)
+                        predictionMS += elapsed(predictionStart)
                         guard let score = output.featureValue(for: "score")?.multiArrayValue?[0].doubleValue, score.isFinite else {
                             throw DetectorError.missingModelOutput("Finite decision score")
                         }
                         scores.append(score)
                     }
+                    metrics.decision_tensor_ms = tensorMS
+                    metrics.decision_prediction_ms = predictionMS
                     metrics.decision_scores = scores
                     order = PatchGeometry.kept(scores: scores, cutoff: Self.cutoff)
                 } catch { metrics.decision_fallback = String(describing: error) } // Keep every crop on gate failure.
@@ -238,7 +270,7 @@ public final class InferencePipeline: @unchecked Sendable {
         else { throw DetectorError.undecodableImage }
         return image
     }
-    static func rgb(_ image: CGImage) throws -> [UInt8] {
+    static func rgba(_ image: CGImage) throws -> [UInt8] {
         var rgba = [UInt8](repeating: 0, count: image.width * image.height * 4)
         let ok = rgba.withUnsafeMutableBytes { data -> Bool in
             guard let context = CGContext(data: data.baseAddress, width: image.width, height: image.height,
@@ -247,6 +279,11 @@ public final class InferencePipeline: @unchecked Sendable {
             context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height)); return true
         }
         guard ok else { throw DetectorError.pixelBufferUnavailable }
+        return rgba
+    }
+
+    static func rgb(_ image: CGImage) throws -> [UInt8] {
+        let rgba = try rgba(image)
         var rgb = [UInt8](repeating: 0, count: image.width * image.height * 3)
         for i in 0..<(image.width * image.height) { for c in 0..<3 { rgb[i * 3 + c] = rgba[i * 4 + c] } }
         return rgb

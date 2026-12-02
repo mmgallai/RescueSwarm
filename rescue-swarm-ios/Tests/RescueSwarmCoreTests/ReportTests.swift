@@ -26,6 +26,28 @@ final class ReportTests: XCTestCase {
         XCTAssertEqual(loaded.first_result_s, 0.2)
         XCTAssertEqual(loaded.tasks_per_worker, ["phone": 1])
     }
+    func testWorkerReadingsSurviveTransferAndCheckpoint() throws {
+        var message = saved().result
+        message.worker_process_cpu_ms = 12.5
+        message.worker_device_before = WorkerDeviceSample(batteryFraction: nil, batteryState: "unknown",
+            thermalState: "nominal", lowPowerMode: false)
+        message.worker_device_after = WorkerDeviceSample(batteryFraction: 0.75, batteryState: "unplugged",
+            thermalState: "fair", lowPowerMode: true)
+        var decoder = FrameDecoder()
+        let frame = try XCTUnwrap(decoder.append(Wire.encode(Frame(message))).first)
+        var report = SessionReport(policy: "single", imageIDs: ["a"], expectedWorkers: 1)
+        try report.append(SavedResult(workerID: "phone", receivedSeconds: 1, result: frame.message))
+        let store = try store()
+        try store.save(report)
+        let result = try XCTUnwrap(store.load(store.url(for: report.id)).results.first?.result)
+        XCTAssertEqual(result.worker_process_cpu_ms, 12.5)
+        XCTAssertNil(result.worker_device_before?.battery_fraction)
+        XCTAssertEqual(result.worker_device_before?.thermal_state, "nominal")
+        XCTAssertEqual(result.worker_device_after?.battery_fraction, 0.75)
+        XCTAssertEqual(result.worker_device_after?.battery_state, "unplugged")
+        XCTAssertEqual(result.worker_device_after?.low_power_mode, true)
+    }
+
     func testDuplicateDoesNotChangeMetrics() throws {
         var report = SessionReport(policy: "single", imageIDs: ["a"], expectedWorkers: 1)
         try report.append(saved())

@@ -1,10 +1,12 @@
 import SwiftUI
 import Network
 import CryptoKit
+import Darwin
 import RescueSwarmCore
 
 @MainActor
 final class SessionModel: ObservableObject {
+    private var enabledBatteryMonitoring = false
     @Published var status = "Choose a role to begin"
     @Published var role = "coordinator"
     @Published var address = ""
@@ -163,6 +165,10 @@ final class SessionModel: ObservableObject {
                 listener.start(queue: .main)
             } catch { stop("Cannot listen: \(error.localizedDescription)"); return }
         } else {
+            if !UIDevice.current.isBatteryMonitoringEnabled {
+                UIDevice.current.isBatteryMonitoringEnabled = true
+                enabledBatteryMonitoring = true
+            }
             let target = discovered ?? .hostPort(host: NWEndpoint.Host(address.trimmingCharacters(in: .whitespacesAndNewlines)), port: endpoint)
             if detector?.mode == inferenceMode {
                 attach(Peer(NWConnection(to: target, using: .tcp)), session: session)
@@ -277,15 +283,24 @@ final class SessionModel: ObservableObject {
             let payload = frame.payload
             work = Task { [weak self, weak peer] in
                 // Off the main actor, so heartbeats keep going while the model runs.
+                let deviceBefore = Self.deviceSample()
                 let inference = Task.detached(priority: .userInitiated) {
-                    detector.process(payload, task: task, attempt: attempt, imageID: imageID)
+                    let cpuStart = clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID)
+                    var result = detector.process(payload, task: task, attempt: attempt, imageID: imageID)
+                    let cpuEnd = clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID)
+                    if cpuEnd >= cpuStart && cpuStart > 0 {
+                        result.worker_process_cpu_ms = Double(cpuEnd - cpuStart) / 1_000_000
+                    }
+                    return result
                 }
-                let result = await withTaskCancellationHandler {
+                var result = await withTaskCancellationHandler {
                     await inference.value
                 } onCancel: {
                     inference.cancel()
                 }
                 guard let self, let peer, self.generation == session else { return }
+                result.worker_device_before = deviceBefore
+                result.worker_device_after = Self.deviceSample()
                 peer.send(Frame(result)); self.completed += 1
                 let people = result.detections?.count ?? 0
                 let ms = Int(result.processing_ms ?? 0)
@@ -297,6 +312,30 @@ final class SessionModel: ObservableObject {
             }
         }
     }
+    private static func deviceSample() -> WorkerDeviceSample {
+        let device = UIDevice.current
+        let level = device.batteryLevel
+        let batteryState: String
+        switch device.batteryState {
+        case .unplugged: batteryState = "unplugged"
+        case .charging: batteryState = "charging"
+        case .full: batteryState = "full"
+        default: batteryState = "unknown"
+        }
+        let process = ProcessInfo.processInfo
+        let thermalState: String
+        switch process.thermalState {
+        case .nominal: thermalState = "nominal"
+        case .fair: thermalState = "fair"
+        case .serious: thermalState = "serious"
+        case .critical: thermalState = "critical"
+        @unknown default: thermalState = "unknown"
+        }
+        return WorkerDeviceSample(batteryFraction: (0...1).contains(level) ? level : nil,
+                                  batteryState: batteryState, thermalState: thermalState,
+                                  lowPowerMode: process.isLowPowerModeEnabled)
+    }
+
     private func dispatch() {
         guard running, role == "coordinator" else { return }
         if !batchStarted {
@@ -363,6 +402,10 @@ final class SessionModel: ObservableObject {
             do { try checkpoint() } catch { savingError = "Final report save failed: \(error.localizedDescription)" }
         }
         generation = UUID(); running = false; workerReady = false
+        if enabledBatteryMonitoring {
+            UIDevice.current.isBatteryMonitoringEnabled = false
+            enabledBatteryMonitoring = false
+        }
         UIApplication.shared.isIdleTimerDisabled = false
         timer?.cancel(); timer = nil; work?.cancel(); work = nil
         listener?.cancel(); listener = nil
